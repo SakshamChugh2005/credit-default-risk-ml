@@ -38,10 +38,31 @@ credit-default-risk-ml/
 │   └── evaluate.py          # RandomizedSearchCV tuning, OOF threshold optimization, error analysis & test eval
 ├── requirements.txt
 └── README.md
+```
+1. **Zero Data Leakage:** `train_test_split(..., test_size=0.2, stratify=y, random_state=42)` isolates 30,000 test borrowers before any transformations. All stateful transformers (`SimpleImputer` and `RobustScaler`) are encapsulated inside a Scikit-Learn `Pipeline` so statistics are learned strictly on training folds.
+2. **Domain Cleaning & Feature Engineering (`CreditFeatureEngineer`):**
+   * Converts impossible and bureau sentinel codes (`age == 0`, past-due codes `96` and `98`) into `NaN` rather than dropping rows or treating codes as literal counts.
+   * Engineers `TotalDelinquencies` (severity-weighted late payments), `EstimatedMonthlyDebt`, `IncomePerDependent`, and `UnsecuredLines`.
+3. **Outlier-Resistant Preprocessing:** Uses `SimpleImputer(strategy="median", add_indicator=True)` (preserving missingness signals across the 19.82% missing `MonthlyIncome` entries) paired with `RobustScaler()` to prevent extreme `DebtRatio` outliers from distorting feature scales.
+4. **Error Analysis Insight:** Comparing caught defaults (True Positives) against missed defaults (False Negatives) on validation predictions showed the model reliably flags behavioral distress (median 100% revolving utilization and prior late payments), whereas missed cases exhibit clean historical payment profiles (median 53% utilization, 0 prior late payments) consistent with sudden external financial shocks.
 
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python -m src.train
-python -m src.evaluate
+## How to Run
 
+1. **Setup Environment:**
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+   ```
+   2. **Place Data:** Download `cs-training.csv` from the Kaggle *Give Me Some Credit* competition into `data/raw/cs-training.csv`.
+3. **Run Cross-Validation Comparison:**
+   ```bash
+   python -m src.train
+   ```
+   ```
+   4. **Run Tuning, Threshold Optimization & Final Test Evaluation:**
+   ```
+   ```bash
+      python -m src.evaluate
+      ```
